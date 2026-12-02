@@ -82,13 +82,15 @@ The pin decisions are covered by `scripts/tests/update-upstream-test.sh`, which 
 The upstream `Publish Nix update` workflow dispatches `Update NyaTerm` on this
 repository's `main` branch after a stable release is published. It requires an
 upstream repository secret named `NIX_UPDATE_TOKEN` with **Actions: write** on
-`nyakang/nix-nyaterm`. The weekly schedule (Monday at 03:17 UTC) and manual
-`workflow_dispatch` remain available as fallbacks. The updater follows the latest
-stable release in its supported major line; it does not merge the resulting PR.
+`nyakang/nix-nyaterm`. A manual `workflow_dispatch` remains available as a
+fallback; this repository deliberately carries no schedule of its own, since the
+upstream dispatch already starts a run on every stable release and a periodic run
+could only repeat that work. The updater follows the latest stable release in its
+supported major line; it does not merge the resulting PR.
 
 For source revisions containing `nyaterm-android-helper` (v2.0.5 and newer), the package supplies FFmpeg 8 libraries and the bindgen build hook. FFmpeg enables only H.264 decoding/parsing and pixel scaling, with network, GPL components and external codecs disabled. That minimal configuration cannot run upstream's `make check`, which also builds the `alltools` programs and the examples against libraries this configuration does not build, so the FFmpeg derivation sets `doCheck = false`; the package-level output check in `flake.nix` covers what is actually shipped. FFmpeg's shared libraries remain in the Nix runtime closure, and the output check demands the Android helper for the releases that still build it.
 
-The weekly run is not idle while the pin is a commit: a separate `verify-pin` job builds, on both architectures, the pin of the branch the run comes from, so an unreachable revision or a dependency that no longer compiles fails the run in the same week. It is a cache hit whenever the pin has not moved.
+A separate `verify-pin` job covers the runs whose `update` job builds nothing: while the pin is a commit that no release tag contains, `update` exits before compiling anything, so `verify-pin` builds the pin of the branch the run comes from on both architectures, and an unreachable revision or a dependency that no longer compiles fails that run instead of waiting for the next push. It is a cache hit whenever the pin has not moved.
 
 `Update NyaTerm` opens a pull request when a bump lands, so the usual workflow is review and merge. It always pushes to the fixed branch `chore/update-nyaterm` and reuses the open pull request on that branch rather than opening duplicates, so an unmerged bump simply gets refreshed. Because a pull request created with the default `GITHUB_TOKEN` does not trigger `pull_request` workflows, that workflow builds both architectures itself before opening the pull request. The build must pass before an update is committed or a pull request is opened; a release with an incompatible source layout needs a package-expression update rather than a hash change.
 

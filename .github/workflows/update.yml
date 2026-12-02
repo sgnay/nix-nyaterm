@@ -1,8 +1,6 @@
 name: Update NyaTerm
 
 on:
-  schedule:
-    - cron: "17 3 * * 1"
   workflow_dispatch:
 
 # Third-party actions are pinned to full commit SHAs: these jobs hold
@@ -89,9 +87,8 @@ jobs:
   # exits before it builds anything, so nothing downstream runs. Without this job
   # an unreachable revision would only be noticed on the next push.
   #
-  # It builds the pin of the ref that triggered the run: a schedule always starts
-  # on the default branch, while `workflow_dispatch` starts on the ref it was
-  # invoked from.
+  # It builds the pin of the ref that triggered the run, and a `workflow_dispatch`
+  # starts on the ref it was invoked from.
   #
   # It stays separate from `verify`, which must be gated on `pushed` so it checks
   # out the update branch.
